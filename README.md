@@ -1,36 +1,67 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Family Dashboard
 
-## Getting Started
+Ein zentrales Familien-Dashboard: Bento-Grid mit Widgets für Termine,
+Countdowns, Wünsche, Einkaufsliste, Notizen, Wetter und Wochenend-Ideen.
+Next.js (App Router, Server Actions) + Prisma. Läuft lokal gegen eine
+SQLite-Datei und ist ohne Codeänderung auf einer remote libSQL/Turso-
+Datenbank (z. B. für Vercel) einsetzbar.
 
-First, run the development server:
+## Lokale Entwicklung
 
 ```bash
+npm install
+npm run db:seed   # legt dev.db an, wendet Migrationen an, füllt Beispieldaten
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Dashboard läuft dann auf [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+`npm run db:seed` kann jederzeit erneut ausgeführt werden, um die
+Datenbank auf den Beispielstand zurückzusetzen.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Datenmodell ändern
 
-## Learn More
+```bash
+# Schema in prisma/schema.prisma anpassen, dann:
+npx prisma migrate dev --name <beschreibung>
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Deployment auf Vercel
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Die App nutzt `@prisma/adapter-libsql`, der sowohl gegen eine lokale
+SQLite-Datei als auch gegen eine remote libSQL-Datenbank (z. B.
+[Turso](https://turso.tech)) läuft — auf Vercel ist keine lokale Datei
+persistent, daher braucht die Produktion eine remote Datenbank.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Turso-Datenbank anlegen (`turso db create family-dashboard`) und
+   `turso db show family-dashboard` / `turso db tokens create
+   family-dashboard` für URL + Auth-Token verwenden — oder eine andere
+   libSQL-kompatible Datenbank.
+2. Projekt in Vercel importieren (`vercel link` oder über das Dashboard).
+3. Environment-Variablen in Vercel setzen:
+   - `DATABASE_URL` = `libsql://<db-name>-<org>.turso.io`
+   - `TURSO_AUTH_TOKEN` = das erzeugte Auth-Token
+4. Migrationen gegen die remote Datenbank anwenden (einmalig, und bei
+   jedem Schema-Update):
+   ```bash
+   DATABASE_URL="libsql://..." TURSO_AUTH_TOKEN="..." npx prisma migrate deploy
+   ```
+5. Optional: `DATABASE_URL`/`TURSO_AUTH_TOKEN` auch lokal in `.env`
+   setzen und `npm run db:seed` einmal gegen die remote Datenbank laufen
+   lassen, um Startdaten zu befüllen.
+6. Deploy: `vercel --prod` (oder Git-Push, falls das Vercel-Projekt an
+   dieses Repo angebunden ist).
 
-## Deploy on Vercel
+Der Code selbst braucht dafür keine Änderung — nur die Env-Variablen
+unterscheiden lokale SQLite-Datei und Produktions-Datenbank.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Projektstruktur
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `src/app/page.tsx` — Dashboard-Seite (Server Component, lädt Daten
+  aus Prisma)
+- `src/app/actions.ts` — Server Actions für alle Schreibzugriffe
+- `src/components/widgets/` — die einzelnen Bento-Widgets
+- `src/lib/emphasis.ts` — Logik, die Widgets je nach Tageszeit/Wochentag/
+  Nähe zu Terminen hervorhebt
+- `prisma/schema.prisma` — Datenmodell
+- `prisma/seed.ts` — Beispieldaten

@@ -20,9 +20,9 @@ export function ShoppingListWidget({
   w: number;
   h: number;
   items: ShoppingItem[];
-  onAdd: (label: string) => void;
-  onToggle: (id: string, done: boolean) => void;
-  onDelete: (id: string) => void;
+  onAdd: (label: string) => void | Promise<void>;
+  onToggle: (id: string, done: boolean) => void | Promise<void>;
+  onDelete: (id: string) => void | Promise<void>;
 }) {
   const [value, setValue] = useState("");
 

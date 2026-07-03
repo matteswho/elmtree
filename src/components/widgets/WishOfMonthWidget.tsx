@@ -23,9 +23,9 @@ export function WishOfMonthWidget({
   h: number;
   wishes: WishItem[];
   members: { id: string; name: string; color: string }[];
-  onAdd: (title: string, memberId?: string) => void;
-  onToggle: (id: string, done: boolean) => void;
-  onDelete: (id: string) => void;
+  onAdd: (title: string, memberId?: string) => void | Promise<void>;
+  onToggle: (id: string, done: boolean) => void | Promise<void>;
+  onDelete: (id: string) => void | Promise<void>;
 }) {
   const [value, setValue] = useState("");
   const [memberId, setMemberId] = useState("");

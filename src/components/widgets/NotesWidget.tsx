@@ -18,8 +18,8 @@ export function NotesWidget({
   w: number;
   h: number;
   notes: NoteItem[];
-  onAdd: (text: string) => void;
-  onDelete: (id: string) => void;
+  onAdd: (text: string) => void | Promise<void>;
+  onDelete: (id: string) => void | Promise<void>;
 }) {
   const [value, setValue] = useState("");
 
