@@ -1,0 +1,123 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Family {
+  id        String   @id @default(cuid())
+  name      String
+  createdAt DateTime @default(now())
+
+  members       Member[]
+  widgets       WidgetInstance[]
+  events        Event[]
+  countdowns    Countdown[]
+  wishes        Wish[]
+  shoppingItems ShoppingItem[]
+  notes         Note[]
+}
+
+model Member {
+  id       String  @id @default(cuid())
+  name     String
+  birthday DateTime?
+  color    String  @default("#6366f1")
+  avatar   String?
+
+  familyId String
+  family   Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  wishes Wish[]
+}
+
+// Position/size/visibility of a widget on the bento grid, per family.
+model WidgetInstance {
+  id       String  @id @default(cuid())
+  type     String // e.g. "today", "calendar", "countdown", "wish-of-month", "shopping-list", "notes", "weather", "weekend-ideas"
+  x        Int     @default(0)
+  y        Int     @default(0)
+  w        Int     @default(2)
+  h        Int     @default(2)
+  visible  Boolean @default(true)
+  settings String  @default("{}") // JSON blob for widget-specific config
+
+  familyId String
+  family   Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+}
+
+model Event {
+  id          String   @id @default(cuid())
+  title       String
+  startsAt    DateTime
+  endsAt      DateTime?
+  allDay      Boolean  @default(false)
+  important   Boolean  @default(false)
+  location    String?
+
+  familyId String
+  family   Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  @@index([familyId, startsAt])
+}
+
+model Countdown {
+  id       String   @id @default(cuid())
+  title    String
+  targetAt DateTime
+  emoji    String?
+  kind     String   @default("custom") // "birthday" | "vacation" | "holiday" | "concert" | "custom"
+  repeatsYearly Boolean @default(false)
+
+  familyId String
+  family   Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  @@index([familyId, targetAt])
+}
+
+model Wish {
+  id        String   @id @default(cuid())
+  title     String
+  month     String   // "2026-07"
+  done      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  memberId String?
+  member   Member?  @relation(fields: [memberId], references: [id], onDelete: SetNull)
+
+  familyId String
+  family   Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  @@index([familyId, month])
+}
+
+model ShoppingItem {
+  id        String   @id @default(cuid())
+  label     String
+  done      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  familyId String
+  family   Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+}
+
+model Note {
+  id        String   @id @default(cuid())
+  text      String
+  createdAt DateTime @default(now())
+
+  familyId String
+  family   Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+}
