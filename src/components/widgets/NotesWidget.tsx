@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { WidgetCard } from "@/components/WidgetCard";
-import { addNote, deleteNote } from "@/app/actions";
 
 export interface NoteItem {
   id: string;
@@ -13,13 +12,16 @@ export function NotesWidget({
   w,
   h,
   notes,
+  onAdd,
+  onDelete,
 }: {
   w: number;
   h: number;
   notes: NoteItem[];
+  onAdd: (text: string) => void;
+  onDelete: (id: string) => void;
 }) {
   const [value, setValue] = useState("");
-  const [, startTransition] = useTransition();
 
   return (
     <WidgetCard title="Notizen" w={w} h={h}>
@@ -31,7 +33,7 @@ export function NotesWidget({
           >
             <span className="flex-1">{note.text}</span>
             <button
-              onClick={() => startTransition(() => deleteNote(note.id))}
+              onClick={() => onDelete(note.id)}
               className="text-muted opacity-0 transition-opacity group-hover:opacity-100 hover:text-foreground"
               aria-label="Löschen"
             >
@@ -48,7 +50,7 @@ export function NotesWidget({
         onSubmit={(e) => {
           e.preventDefault();
           if (!value.trim()) return;
-          startTransition(() => addNote(value));
+          onAdd(value);
           setValue("");
         }}
         className="mt-auto flex gap-1.5"

@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { WidgetCard } from "@/components/WidgetCard";
-import { addWish, deleteWish, toggleWish } from "@/app/actions";
 
 export interface WishItem {
   id: string;
@@ -14,19 +13,22 @@ export interface WishItem {
 export function WishOfMonthWidget({
   w,
   h,
-  month,
   wishes,
   members,
+  onAdd,
+  onToggle,
+  onDelete,
 }: {
   w: number;
   h: number;
-  month: string;
   wishes: WishItem[];
   members: { id: string; name: string; color: string }[];
+  onAdd: (title: string, memberId?: string) => void;
+  onToggle: (id: string, done: boolean) => void;
+  onDelete: (id: string) => void;
 }) {
   const [value, setValue] = useState("");
   const [memberId, setMemberId] = useState("");
-  const [, startTransition] = useTransition();
 
   return (
     <WidgetCard title="Wunsch des Monats" w={w} h={h}>
@@ -36,9 +38,7 @@ export function WishOfMonthWidget({
             <input
               type="checkbox"
               checked={wish.done}
-              onChange={(e) =>
-                startTransition(() => toggleWish(wish.id, e.target.checked))
-              }
+              onChange={(e) => onToggle(wish.id, e.target.checked)}
               className="h-4 w-4 accent-accent"
             />
             <span
@@ -54,7 +54,7 @@ export function WishOfMonthWidget({
               />
             )}
             <button
-              onClick={() => startTransition(() => deleteWish(wish.id))}
+              onClick={() => onDelete(wish.id)}
               className="text-muted hover:text-foreground"
               aria-label="Löschen"
             >
@@ -71,7 +71,7 @@ export function WishOfMonthWidget({
         onSubmit={(e) => {
           e.preventDefault();
           if (!value.trim()) return;
-          startTransition(() => addWish(value, month, memberId || undefined));
+          onAdd(value, memberId || undefined);
           setValue("");
         }}
         className="mt-auto flex gap-1.5"

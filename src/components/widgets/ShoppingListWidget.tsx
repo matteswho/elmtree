@@ -1,12 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { WidgetCard } from "@/components/WidgetCard";
-import {
-  addShoppingItem,
-  deleteShoppingItem,
-  toggleShoppingItem,
-} from "@/app/actions";
 
 export interface ShoppingItem {
   id: string;
@@ -18,13 +13,18 @@ export function ShoppingListWidget({
   w,
   h,
   items,
+  onAdd,
+  onToggle,
+  onDelete,
 }: {
   w: number;
   h: number;
   items: ShoppingItem[];
+  onAdd: (label: string) => void;
+  onToggle: (id: string, done: boolean) => void;
+  onDelete: (id: string) => void;
 }) {
   const [value, setValue] = useState("");
-  const [, startTransition] = useTransition();
 
   return (
     <WidgetCard title="Einkaufsliste" w={w} h={h}>
@@ -34,11 +34,7 @@ export function ShoppingListWidget({
             <input
               type="checkbox"
               checked={item.done}
-              onChange={(e) =>
-                startTransition(() =>
-                  toggleShoppingItem(item.id, e.target.checked)
-                )
-              }
+              onChange={(e) => onToggle(item.id, e.target.checked)}
               className="h-4 w-4 accent-accent"
             />
             <span
@@ -51,7 +47,7 @@ export function ShoppingListWidget({
               {item.label}
             </span>
             <button
-              onClick={() => startTransition(() => deleteShoppingItem(item.id))}
+              onClick={() => onDelete(item.id)}
               className="text-muted hover:text-foreground"
               aria-label="Löschen"
             >
@@ -68,7 +64,7 @@ export function ShoppingListWidget({
         onSubmit={(e) => {
           e.preventDefault();
           if (!value.trim()) return;
-          startTransition(() => addShoppingItem(value));
+          onAdd(value);
           setValue("");
         }}
         className="mt-auto flex gap-1.5"
